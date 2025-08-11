@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Refinance Loan Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .input-label {
+            @apply block text-sm font-medium text-gray-600 mb-1;
+        }
+        .input-field {
+            @apply block w-full bg-gray-50 border border-gray-300 rounded-lg p-2.5 text-gray-800 focus:ring-blue-500 focus:border-blue-500 transition-all;
+        }
+        .output-label {
+            @apply text-sm font-medium text-gray-500;
+        }
+        .output-value {
+            @apply text-lg font-semibold text-gray-800;
+        }
+        .output-value-highlight {
+            @apply text-2xl font-bold text-blue-600;
+        }
+        .break-even {
+            @apply mt-4 p-4 bg-green-50 border border-green-200 rounded-lg text-center;
+        }
+        .gemini-button {
+            @apply mt-4 w-full inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+        }
+        /* Modal styles */
+        .modal-overlay {
+            @apply fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity;
+        }
+        .modal-container {
+            @apply fixed inset-0 z-10 w-screen overflow-y-auto;
+        }
+        .modal-content {
+            @apply relative bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-lg sm:w-full mx-auto p-6;
+        }
+        .spinner {
+            border-top-color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-6 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">AI-Powered Refinance Calculator</h1>
+            <p class="mt-2 text-md text-gray-600">Compare loans and get AI-powered insights to make the best decision.</p>
+        </header>
+
+        <!-- Gemini API Key Input and Summary Button -->
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+                <div>
+                    <label for="apiKey" class="input-label">Your Gemini API Key</label>
+                    <input type="password" id="apiKey" class="input-field" placeholder="Enter your key to enable AI features">
+                    <p class="text-xs text-gray-500 mt-1">Get a key from Google AI Studio. Your key is not stored.</p>
+                </div>
+                <div>
+                    <button id="summarizeOptionsBtn" class="gemini-button w-full" disabled>
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        ✨ Summarize My Options
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Loan Inputs -->
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Loan Details</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="loanAmount" class="input-label">Loan Amount ($)</label>
+                    <input type="number" id="loanAmount" class="input-field" value="400000">
+                </div>
+                <div>
+                    <label for="stayDuration" class="input-label">How long will you stay? (Years)</label>
+                    <input type="number" id="stayDuration" class="input-field" value="7">
+                </div>
+                 <div>
+                    <label for="closingCosts" class="input-label">Base Closing Costs ($)</label>
+                    <input type="number" id="closingCosts" class="input-field" value="3000">
+                    <p class="text-xs text-gray-500 mt-1">Costs before adding points.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loan Comparison Columns -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8" id="loanComparisonContainer">
+            <!-- Loan Option 1 -->
+            <div class="loan-option-card bg-white p-6 rounded-xl shadow-md flex flex-col">
+                <div class="flex-grow">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Loan Option 1</h3>
+                    <div class="space-y-4">
+                        <div><label class="input-label">Loan Name</label><input type="text" class="input-field loan-name" value="30-Year Fixed"></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="input-label">Interest Rate (%)</label><input type="number" step="0.01" class="input-field loan-rate" value="6.5"></div>
+                            <div><label class="input-label">Term (Years)</label><input type="number" class="input-field loan-term" value="30"></div>
+                        </div>
+                        <div><label class="input-label">Points (%)</label><input type="number" step="0.1" class="input-field loan-points-percent" value="0"></div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-dashed">
+                        <h4 class="text-lg font-semibold text-gray-700 mb-3">Calculation Results</h4>
+                        <div class="space-y-3">
+                            <div><p class="output-label">Points Cost</p><p class="output-value points-cost">$0</p></div>
+                            <div><p class="output-label">Total Upfront Costs</p><p class="output-value upfront-costs">$3,000</p></div>
+                            <div><p class="output-label">Monthly Payment (P&I)</p><p class="output-value-highlight monthly-payment">$2,528</p></div>
+                            <div><p class="output-label">Total Cost over <span class="stay-duration-label">7</span> years</p><p class="output-value total-cost-duration">$215,381</p></div>
+                        </div>
+                    </div>
+                </div>
+                <button class="gemini-button explain-scenario-btn" disabled>✨ Explain This Scenario</button>
+            </div>
+
+            <!-- Loan Option 2 -->
+            <div class="loan-option-card bg-white p-6 rounded-xl shadow-md flex flex-col">
+                <div class="flex-grow">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Loan Option 2</h3>
+                    <div class="space-y-4">
+                         <div><label class="input-label">Loan Name</label><input type="text" class="input-field loan-name" value="30-Year Fixed w/ Points"></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="input-label">Interest Rate (%)</label><input type="number" step="0.01" class="input-field loan-rate" value="6.0"></div>
+                            <div><label class="input-label">Term (Years)</label><input type="number" class="input-field loan-term" value="30"></div>
+                        </div>
+                        <div><label class="input-label">Points (%)</label><input type="number" step="0.1" class="input-field loan-points-percent" value="1.5"></div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-dashed">
+                        <h4 class="text-lg font-semibold text-gray-700 mb-3">Calculation Results</h4>
+                        <div class="space-y-3">
+                            <div><p class="output-label">Points Cost</p><p class="output-value points-cost">$6,000</p></div>
+                            <div><p class="output-label">Total Upfront Costs</p><p class="output-value upfront-costs">$9,000</p></div>
+                            <div><p class="output-label">Monthly Payment (P&I)</p><p class="output-value-highlight monthly-payment">$2,398</p></div>
+                            <div><p class="output-label">Total Cost over <span class="stay-duration-label">7</span> years</p><p class="output-value total-cost-duration">$210,455</p></div>
+                        </div>
+                    </div>
+                </div>
+                <button class="gemini-button explain-scenario-btn" disabled>✨ Explain This Scenario</button>
+            </div>
+
+            <!-- Loan Option 3 -->
+            <div class="loan-option-card bg-white p-6 rounded-xl shadow-md flex flex-col">
+                 <div class="flex-grow">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Loan Option 3</h3>
+                    <div class="space-y-4">
+                        <div><label class="input-label">Loan Name</label><input type="text" class="input-field loan-name" value="7/1 ARM"></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="input-label">Interest Rate (%)</label><input type="number" step="0.01" class="input-field loan-rate" value="5.75"></div>
+                            <div><label class="input-label">Term (Years)</label><input type="number" class="input-field loan-term" value="30"></div>
+                        </div>
+                        <div><label class="input-label">Points (%)</label><input type="number" step="0.1" class="input-field loan-points-percent" value="0.5"></div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-dashed">
+                        <h4 class="text-lg font-semibold text-gray-700 mb-3">Calculation Results</h4>
+                        <div class="space-y-3">
+                            <div><p class="output-label">Points Cost</p><p class="output-value points-cost">$2,000</p></div>
+                            <div><p class="output-label">Total Upfront Costs</p><p class="output-value upfront-costs">$5,000</p></div>
+                            <div><p class="output-label">Monthly Payment (P&I)</p><p class="output-value-highlight monthly-payment">$2,334</p></div>
+                            <div><p class="output-label">Total Cost over <span class="stay-duration-label">7</span> years</p><p class="output-value total-cost-duration">$201,085</p></div>
+                        </div>
+                        <p class="text-xs text-blue-600 bg-blue-50 p-2 rounded-md mt-4">Note: ARM rate is fixed for the first 7 years. This calculation is based on that initial period.</p>
+                    </div>
+                </div>
+                <button class="gemini-button explain-scenario-btn" disabled>✨ Explain This Scenario</button>
+            </div>
+        </div>
+        
+        <!-- Add Loan Button -->
+        <div class="mt-8 text-center">
+            <button id="addLoanBtn" class="bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-300 rounded-lg shadow-sm transition-all">
+                + Add Another Loan
+            </button>
+        </div>
+
+        <!-- Break-Even Analysis -->
+        <div id="breakEvenSection" class="mt-8"></div>
+    </div>
+
+    <!-- Modal for Gemini Response -->
+    <div id="geminiModal" class="modal-container hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="modal-overlay" aria-hidden="true"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="modal-content sm:align-middle">
+                <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">✨ AI-Powered Insight</h3>
+                <div class="mt-4" id="modalBody">
+                    <!-- Loading spinner -->
+                    <div class="flex justify-center items-center h-32">
+                        <div class="spinner w-12 h-12 rounded-full border-4 border-gray-200"></div>
+                    </div>
+                </div>
+                <div class="mt-5 sm:mt-6">
+                    <button type="button" id="closeModalBtn" class="inline-flex justify-center w-full rounded-md border border-transparent shadow-sm px-4 py-2 bg-indigo-600 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none sm:text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const loanAmountInput = document.getElementById('loanAmount');
+        const stayDurationInput = document.getElementById('stayDuration');
+        const closingCostsInput = document.getElementById('closingCosts');
+        const apiKeyInput = document.getElementById('apiKey');
+        const loanContainer = document.getElementById('loanComparisonContainer');
+        const breakEvenSection = document.getElementById('breakEvenSection');
+        const summarizeBtn = document.getElementById('summarizeOptionsBtn');
+        const addLoanBtn = document.getElementById('addLoanBtn');
+        const modal = document.getElementById('geminiModal');
+        const modalBody = document.getElementById('modalBody');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        let geminiApiKey = '';
+
+        // --- Helper Functions ---
+        const formatCurrency = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
+
+        function calculateMonthlyPayment(principal, annualRate, termYears) {
+            if (principal <= 0 || annualRate <= 0 || termYears <= 0) return 0;
+            const monthlyRate = (annualRate / 100) / 12;
+            const numberOfPayments = termYears * 12;
+            const monthlyPayment = principal * (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments)) / (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
+            return monthlyPayment;
+        }
+        
+        // --- Main Calculation Logic ---
+        function updateCalculations() {
+            const principal = parseFloat(loanAmountInput.value) || 0;
+            const stayYears = parseFloat(stayDurationInput.value) || 0;
+            const baseClosingCosts = parseFloat(closingCostsInput.value) || 0;
+            const loanCards = document.querySelectorAll('.loan-option-card');
+
+            document.querySelectorAll('.stay-duration-label').forEach(label => label.textContent = stayYears);
+
+            const loanData = [];
+            loanCards.forEach((card, index) => {
+                const rate = parseFloat(card.querySelector('.loan-rate').value) || 0;
+                const term = parseFloat(card.querySelector('.loan-term').value) || 0;
+                const pointsPercent = parseFloat(card.querySelector('.loan-points-percent').value) || 0;
+                const name = card.querySelector('.loan-name').value || `Loan ${index + 1}`;
+
+                const pointsCost = principal * (pointsPercent / 100);
+                const totalUpfrontCosts = pointsCost + baseClosingCosts;
+                const monthlyPayment = calculateMonthlyPayment(principal, rate, term);
+                const totalPaymentsOverDuration = monthlyPayment * stayYears * 12;
+                const totalCostOverDuration = totalPaymentsOverDuration + totalUpfrontCosts;
+
+                loanData.push({ name, rate, term, pointsPercent, pointsCost, monthlyPayment, totalUpfrontCosts });
+
+                card.querySelector('.points-cost').textContent = formatCurrency(pointsCost);
+                card.querySelector('.upfront-costs').textContent = formatCurrency(totalUpfrontCosts);
+                card.querySelector('.monthly-payment').textContent = formatCurrency(monthlyPayment);
+                card.querySelector('.total-cost-duration').textContent = formatCurrency(totalCostOverDuration);
+            });
+            
+            updateBreakEvenAnalysis(loanData);
+        }
+
+        function updateBreakEvenAnalysis(loanData) {
+            breakEvenSection.innerHTML = '';
+            if (loanData.length < 2) return;
+            const baseLoan = loanData[0];
+            
+            for (let i = 1; i < loanData.length; i++) {
+                const comparisonLoan = loanData[i];
+                const upfrontCostDifference = comparisonLoan.totalUpfrontCosts - baseLoan.totalUpfrontCosts;
+                const monthlySavings = baseLoan.monthlyPayment - comparisonLoan.monthlyPayment;
+                const breakEvenElement = document.createElement('div');
+                breakEvenElement.className = 'bg-white p-6 rounded-xl shadow-md mb-4';
+                let content = `<h3 class="text-xl font-bold text-gray-800 mb-4">Break-Even: ${baseLoan.name} vs. ${comparisonLoan.name}</h3>`;
+
+                if (monthlySavings > 0 && upfrontCostDifference > 0) {
+                    const breakEvenMonths = upfrontCostDifference / monthlySavings;
+                    const breakEvenYears = breakEvenMonths / 12;
+                    content += `<p class="text-gray-600">You pay <span class="font-semibold text-red-600">${formatCurrency(upfrontCostDifference)}</span> more upfront for a monthly saving of <span class="font-semibold text-green-600">${formatCurrency(monthlySavings)}</span>.</p>
+                               <div class="break-even"><p class="output-label">Break-Even Point</p><p class="text-2xl font-bold text-green-700">${breakEvenMonths.toFixed(1)} months</p><p class="text-md text-gray-600">(${breakEvenYears.toFixed(2)} years)</p></div>
+                               <p class="text-sm text-gray-500 mt-3">If you plan to stay in your home longer than this, '${comparisonLoan.name}' could be the better financial choice.</p>`;
+                } else if (monthlySavings <= 0 && upfrontCostDifference > 0) {
+                    content += `<div class="p-4 bg-red-50 border border-red-200 rounded-lg text-center"><p class="font-semibold text-red-700">'${comparisonLoan.name}' has higher upfront costs AND a higher monthly payment. '${baseLoan.name}' is the better option.</p></div>`;
+                } else if (upfrontCostDifference <= 0 && monthlySavings > 0) {
+                    content += `<div class="p-4 bg-green-50 border border-green-200 rounded-lg text-center"><p class="font-semibold text-green-700">'${comparisonLoan.name}' has lower upfront costs AND a lower monthly payment. It is the clear winner.</p></div>`;
+                } else {
+                    content += `<div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-center"><p class="font-semibold text-yellow-700">These loans have similar costs. Review the total cost over your planned stay to decide.</p></div>`;
+                }
+                breakEvenElement.innerHTML = content;
+                breakEvenSection.appendChild(breakEvenElement);
+            }
+        }
+
+        // --- Gemini API Integration ---
+        async function callGeminiAPI(prompt, button) {
+            if (!geminiApiKey) {
+                alert("Please enter your Gemini API key to use this feature.");
+                return;
+            }
+            showModal(button);
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${geminiApiKey}`;
+            
+            let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+            const payload = { contents: chatHistory };
+
+            try {
+                // Exponential backoff
+                let response;
+                let delay = 1000;
+                for (let i = 0; i < 5; i++) {
+                    response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.status === 200) break;
+                    if (response.status !== 429) break; // Don't retry on non-throttling errors
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(`API Error: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
+                }
+                
+                const result = await response.json();
+                const text = result.candidates[0].content.parts[0].text;
+                // Basic markdown to HTML conversion
+                const formattedText = text
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')       // Italics
+                    .replace(/\n/g, '<br>');                   // Newlines
+                modalBody.innerHTML = `<div class="prose prose-sm sm:prose-base max-w-none text-gray-700">${formattedText}</div>`;
+            } catch (error) {
+                console.error('Gemini API call failed:', error);
+                modalBody.innerHTML = `<p class="text-red-600"><strong>Error:</strong> Could not get a response from the AI. Please check your API key and network connection. <br><br><small>${error.message}</small></p>`;
+            } finally {
+                button.disabled = false;
+                button.querySelector('.spinner')?.remove();
+            }
+        }
+
+        function showModal(button) {
+            button.disabled = true;
+            // Add spinner to button
+            const spinner = document.createElement('div');
+            spinner.className = 'spinner w-5 h-5 mr-2 border-2';
+            button.prepend(spinner);
+
+            modal.classList.remove('hidden');
+            modalBody.innerHTML = `<div class="flex justify-center items-center h-32"><div class="spinner w-12 h-12 rounded-full border-4 border-gray-200"></div></div>`;
+        }
+
+        function hideModal() {
+            modal.classList.add('hidden');
+        }
+
+        function handleExplainClick(event) {
+            const button = event.currentTarget;
+            const card = button.closest('.loan-option-card');
+            const principal = parseFloat(loanAmountInput.value) || 0;
+            const stayYears = parseFloat(stayDurationInput.value) || 0;
+            const name = card.querySelector('.loan-name').value;
+            const rate = card.querySelector('.loan-rate').value;
+            const term = card.querySelector('.loan-term').value;
+            const points = card.querySelector('.loan-points-percent').value;
+
+            const prompt = `Explain this loan scenario to me in simple terms. My loan amount is $${principal} and I plan to stay in my house for ${stayYears} years. The loan is a "${name}" with a ${rate}% interest rate, a ${term}-year term, and I'm paying ${points}% in points. What are the main pros and cons of this specific option for someone like me? For example, is it risky, and does paying for points make sense given how long I'll stay?`;
+            callGeminiAPI(prompt, button);
+        }
+
+        function attachEventListenersToCard(card) {
+            card.querySelectorAll('.input-field, .loan-rate, .loan-term, .loan-points-percent').forEach(input => {
+                input.addEventListener('input', updateCalculations);
+            });
+            const explainBtn = card.querySelector('.explain-scenario-btn');
+            if (explainBtn) {
+                explainBtn.addEventListener('click', handleExplainClick);
+            }
+        }
+
+        // --- Event Listeners & Initial Setup ---
+        apiKeyInput.addEventListener('input', () => {
+            geminiApiKey = apiKeyInput.value.trim();
+            const hasKey = geminiApiKey.length > 0;
+            summarizeBtn.disabled = !hasKey;
+            document.querySelectorAll('.explain-scenario-btn').forEach(btn => btn.disabled = !hasKey);
+        });
+
+        summarizeBtn.addEventListener('click', () => {
+            const principal = parseFloat(loanAmountInput.value) || 0;
+            const stayYears = parseFloat(stayDurationInput.value) || 0;
+            let loanDetails = '';
+            document.querySelectorAll('.loan-option-card').forEach((card, index) => {
+                const name = card.querySelector('.loan-name').value;
+                const rate = card.querySelector('.loan-rate').value;
+                const term = card.querySelector('.loan-term').value;
+                const points = card.querySelector('.loan-points-percent').value;
+                loanDetails += `Option ${index + 1} (${name}): ${rate}% rate, ${term}-year term, ${points}% points.\n`;
+            });
+
+            const prompt = `I'm comparing refinance loans for a $${principal} mortgage. I plan to stay in my home for ${stayYears} years. Here are my options:\n${loanDetails}\nBased on my plan to stay for ${stayYears} years, please summarize which loan seems like the best financial decision and explain the key trade-offs in simple terms. Keep it concise and easy to understand.`;
+            callGeminiAPI(prompt, summarizeBtn);
+        });
+        
+        addLoanBtn.addEventListener('click', () => {
+            const loanCount = document.querySelectorAll('.loan-option-card').length;
+            const newLoanCard = document.createElement('div');
+            newLoanCard.className = 'loan-option-card bg-white p-6 rounded-xl shadow-md flex flex-col';
+            newLoanCard.innerHTML = `
+                <div class="flex-grow">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Loan Option ${loanCount + 1}</h3>
+                    <div class="space-y-4">
+                        <div><label class="input-label">Loan Name</label><input type="text" class="input-field loan-name" value="New Loan"></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="input-label">Interest Rate (%)</label><input type="number" step="0.01" class="input-field loan-rate" value="6.0"></div>
+                            <div><label class="input-label">Term (Years)</label><input type="number" class="input-field loan-term" value="30"></div>
+                        </div>
+                        <div><label class="input-label">Points (%)</label><input type="number" step="0.1" class="input-field loan-points-percent" value="0"></div>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-dashed">
+                        <h4 class="text-lg font-semibold text-gray-700 mb-3">Calculation Results</h4>
+                        <div class="space-y-3">
+                            <div><p class="output-label">Points Cost</p><p class="output-value points-cost">$0</p></div>
+                            <div><p class="output-label">Total Upfront Costs</p><p class="output-value upfront-costs">$0</p></div>
+                            <div><p class="output-label">Monthly Payment (P&I)</p><p class="output-value-highlight monthly-payment">$0</p></div>
+                            <div><p class="output-label">Total Cost over <span class="stay-duration-label">7</span> years</p><p class="output-value total-cost-duration">$0</p></div>
+                        </div>
+                    </div>
+                </div>
+                <button class="gemini-button explain-scenario-btn" ${!geminiApiKey ? 'disabled' : ''}>✨ Explain This Scenario</button>
+            `;
+            loanContainer.appendChild(newLoanCard);
+            attachEventListenersToCard(newLoanCard);
+            updateCalculations();
+        });
+
+        closeModalBtn.addEventListener('click', hideModal);
+        modal.addEventListener('click', (e) => {
+            // Close modal if clicking on the overlay
+            if (e.target.classList.contains('modal-container')) {
+                hideModal();
+            }
+        });
+
+        // Attach initial event listeners and run calculation on load
+        document.querySelectorAll('.loan-option-card').forEach(attachEventListenersToCard);
+        document.querySelectorAll('.input-field').forEach(input => {
+             input.addEventListener('input', updateCalculations);
+        });
+        window.addEventListener('load', updateCalculations);
+    </script>
+</body>
+</html>
